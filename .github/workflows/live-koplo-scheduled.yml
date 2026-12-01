@@ -4,8 +4,8 @@ name: YouTube Live Koplo Terjadwal (Otomatis 05:30 WIB)
 # *** DIHENTIKAN 19 Nov 2026 (perintah Dea, sesudah peringatan pedoman komunitas
 # "3rd party content" di live 17 Nov) — cron jadwal di bawah DICOPOT; hanya
 # workflow_dispatch (manual) yang tersisa. Hidupkan lagi HANYA atas perintah Dea. ***
-# Video: live-koplo-cover-panggung-v1 (Release v1 repo ini, 2 bagian), 24 lagu cover panggung,
-# ±2 jam 33 menit, diputar LOOP 2x = ±5 jam 7 menit.
+# Video: live-koplo-original-v1 (Release v1 repo ini, 2 bagian), 24 lagu ORIGINAL (Ashoy Music),
+# ±1 jam 10 menit, diputar LOOP 5x = ±5 jam 49 menit (dibatasi timeout 320 menit).
 # Menggantikan v1-no10-no11-no21 (21 lagu DJ remix; lagu #10/#11/#21 dibuang karena copyright).
 # Live TETAP JEDA (perintah Dea 19 Nov) — video baru dipakai saat live dilanjutkan atas perintah Dea.
 # Video dipecah 2 bagian (~940 MB + ~870 MB) karena upload 1,4 GB utuh berulang gagal 19 Nov;
@@ -39,12 +39,12 @@ on:
 
 env:
   # Link video koplo (aset Release v1, publik) — 2 bagian, digabung script sebelum streaming.
-  # cover-panggung-v1 (19 Nov): 24 lagu cover panggung, urutan acak seed 20261119, pitch +2 semitone + cleanup studio;
+  # original-v1 (1 Des 2026): 24 lagu original Ashoy Music, urutan playlist FlowMusic;
   # menggantikan v1-no10-no11-no21 (aset lama tetap ada di Release).
-  KOPLO_VIDEO_URL: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-cover-panggung-v1-part1.mp4"
-  KOPLO_VIDEO_URL_2: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-cover-panggung-v1-part2.mp4"
+  KOPLO_VIDEO_URL: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-part1.mp4"
+  KOPLO_VIDEO_URL_2: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-part2.mp4"
   DEFAULT_QUALITY: "720p"          # 720p | 1080p | 480p
-  DEFAULT_DURATION_MINUTES: "320"   # pengaman di atas durasi 2x putaran (±307 menit)
+  DEFAULT_DURATION_MINUTES: "320"   # timeout: 5x putaran = ±349 menit, dipotong timeout di 320 menit (~10:50 WIB)
 
 jobs:
   stream:
