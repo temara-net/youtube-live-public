@@ -102,7 +102,7 @@ elif [ "$MODE" = "playlist" ]; then
     [ -z "$url" ] && continue
     case "$url" in \#*) continue ;; esac
     i=$((i+1))
-    out="videos/downloaded/part${i}.mp4"
+    out="$PWD/videos/downloaded/part${i}.mp4"
     download_file "$url" "$out"
     check_video "$out"
     echo "file '$out'" >> videos/concat.txt
