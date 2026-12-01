@@ -38,7 +38,7 @@ on:
 
 env:
   # Link video TIDAK ditulis di sini — diambil dari Secret VIDEO_URL.
-  DEFAULT_MODE: "single"      # single | playlist | image-audio
+  DEFAULT_MODE: "playlist"      # single | playlist | image-audio
   DEFAULT_QUALITY: "720p"     # 720p | 1080p | 480p
   DEFAULT_DURATION_MINUTES: "330"
 
