@@ -4,12 +4,14 @@ name: YouTube Live Koplo Terjadwal (Otomatis 05:30 WIB)
 # *** DIHENTIKAN 19 Nov 2026 (perintah Dea, sesudah peringatan pedoman komunitas
 # "3rd party content" di live 17 Nov) — cron jadwal di bawah DICOPOT; hanya
 # workflow_dispatch (manual) yang tersisa. Hidupkan lagi HANYA atas perintah Dea. ***
-# Video: live-koplo-original-v1 (Release v1 repo ini, 2 bagian), 24 lagu ORIGINAL (Ashoy Music),
+# Video: live-koplo-original-v1 (Release v1 repo ini, 6 bagian), 24 lagu ORIGINAL (Ashoy Music),
 # ±1 jam 10 menit, diputar LOOP 5x = ±5 jam 49 menit (dibatasi timeout 320 menit).
 # Menggantikan v1-no10-no11-no21 (21 lagu DJ remix; lagu #10/#11/#21 dibuang karena copyright).
 # Live TETAP JEDA (perintah Dea 19 Nov) — video baru dipakai saat live dilanjutkan atas perintah Dea.
-# Video dipecah 2 bagian (~940 MB + ~870 MB) karena upload 1,4 GB utuh berulang gagal 19 Nov;
-# script menggabung kedua bagian jadi satu file sebelum streaming.
+# Video dipecah 6 bagian (~400 MB tiap bagian) karena upload 1,1 GB gagal berulang 1 Des 2026;
+# 19 Nov: 1,4 GB utuh gagal -> 2 bagian; 1 Des: 2 bagian @1,1 GB gagal (curl reset ~98%, gh HTTP/2 CANCEL)
+# -> 6 bagian; potongan ~523 MB terbukti naik sekali jalan, gabungan 6 potong terverifikasi 4182,75 dtk.
+# script menggabung keenam bagian jadi satu file sebelum streaming.
 # Link live DIBUAT OTOMATIS oleh YouTube (tidak ada siaran terjadwal / API):
 # feed masuk ke stream key, YouTube membuat video live sendiri.
 # Sesudah live selesai, rekaman diubah jadi UNLISTED oleh cron terpisah (±10:00 WIB).
@@ -38,11 +40,15 @@ on:
   workflow_dispatch:
 
 env:
-  # Link video koplo (aset Release v1, publik) — 2 bagian, digabung script sebelum streaming.
+  # Link video koplo (aset Release v1, publik) — 6 bagian, digabung script sebelum streaming.
   # original-v1 (1 Des 2026): 24 lagu original Ashoy Music, urutan playlist FlowMusic;
   # menggantikan v1-no10-no11-no21 (aset lama tetap ada di Release).
-  KOPLO_VIDEO_URL: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-part1.mp4"
-  KOPLO_VIDEO_URL_2: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-part2.mp4"
+  KOPLO_VIDEO_URL: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-p10.mp4"
+  KOPLO_VIDEO_URL_2: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-p11.mp4"
+  KOPLO_VIDEO_URL_3: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-p12.mp4"
+  KOPLO_VIDEO_URL_4: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-p20.mp4"
+  KOPLO_VIDEO_URL_5: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-p21.mp4"
+  KOPLO_VIDEO_URL_6: "https://github.com/temara-net/youtube-live-public/releases/download/v1/live-koplo-original-v1-p22.mp4"
   DEFAULT_QUALITY: "720p"          # 720p | 1080p | 480p
   DEFAULT_DURATION_MINUTES: "320"   # timeout: 5x putaran = ±349 menit, dipotong timeout di 320 menit (~10:50 WIB)
 
@@ -97,17 +103,41 @@ jobs:
             echo "::error::KOPLO_VIDEO_URL_2 kosong."
             exit 1
           fi
+          if [ -z "$KOPLO_VIDEO_URL_3" ]; then
+            echo "::error::KOPLO_VIDEO_URL_3 kosong."
+            exit 1
+          fi
+          if [ -z "$KOPLO_VIDEO_URL_4" ]; then
+            echo "::error::KOPLO_VIDEO_URL_4 kosong."
+            exit 1
+          fi
+          if [ -z "$KOPLO_VIDEO_URL_5" ]; then
+            echo "::error::KOPLO_VIDEO_URL_5 kosong."
+            exit 1
+          fi
+          if [ -z "$KOPLO_VIDEO_URL_6" ]; then
+            echo "::error::KOPLO_VIDEO_URL_6 kosong."
+            exit 1
+          fi
           echo "Stream Key dan Video URL ditemukan."
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           KOPLO_VIDEO_URL: ${{ env.KOPLO_VIDEO_URL }}
           KOPLO_VIDEO_URL_2: ${{ env.KOPLO_VIDEO_URL_2 }}
+          KOPLO_VIDEO_URL_3: ${{ env.KOPLO_VIDEO_URL_3 }}
+          KOPLO_VIDEO_URL_4: ${{ env.KOPLO_VIDEO_URL_4 }}
+          KOPLO_VIDEO_URL_5: ${{ env.KOPLO_VIDEO_URL_5 }}
+          KOPLO_VIDEO_URL_6: ${{ env.KOPLO_VIDEO_URL_6 }}
 
       - name: Streaming koplo ke YouTube (terjadwal)
         env:
           YT_STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           VIDEO_URL: ${{ env.KOPLO_VIDEO_URL }}
           VIDEO_URL_2: ${{ env.KOPLO_VIDEO_URL_2 }}
+          VIDEO_URL_3: ${{ env.KOPLO_VIDEO_URL_3 }}
+          VIDEO_URL_4: ${{ env.KOPLO_VIDEO_URL_4 }}
+          VIDEO_URL_5: ${{ env.KOPLO_VIDEO_URL_5 }}
+          VIDEO_URL_6: ${{ env.KOPLO_VIDEO_URL_6 }}
           QUALITY: ${{ env.DEFAULT_QUALITY }}
           DURATION_MINUTES: ${{ env.DEFAULT_DURATION_MINUTES }}
         run: bash scripts/stream-koplo.sh
