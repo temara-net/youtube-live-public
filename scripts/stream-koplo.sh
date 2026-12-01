@@ -4,9 +4,10 @@
 # Video diputar 5x (LOOP 5x): -stream_loop 4 = file diputar 5 kali total,
 # durasi ±349 menit (video ±70 menit x 5), dibatasi timeout 320 menit jadi live
 # berakhir sekitar jam 10:50 WIB.
-# Video bisa datang dalam 2 bagian (VIDEO_URL + VIDEO_URL_2): kedua bagian
+# Video bisa datang dalam beberapa bagian (VIDEO_URL .. VIDEO_URL_6): semua bagian
 # diunduh lalu digabung jadi satu file sebelum streaming (19 Nov 2026 —
-# upload 1,4 GB utuh berulang gagal, dipecah ~700 MB per bagian).
+# upload 1,4 GB utuh berulang gagal, dipecah ~700 MB per bagian; 1 Des 2026 —
+# upload 1,1 GB gagal berulang, dipecah lagi jadi 6 bagian @~400 MB).
 # Bisa dites lokal: TEST_MODE=1 bash scripts/stream-koplo.sh
 #   (tanpa Stream Key, output ke test-output-koplo.flv selama 15 detik)
 set -euo pipefail
@@ -15,6 +16,10 @@ set -euo pipefail
 QUALITY="${QUALITY:-720p}"               # 720p | 1080p | 480p
 VIDEO_URL="${VIDEO_URL:-}"
 VIDEO_URL_2="${VIDEO_URL_2:-}"
+VIDEO_URL_3="${VIDEO_URL_3:-}"
+VIDEO_URL_4="${VIDEO_URL_4:-}"
+VIDEO_URL_5="${VIDEO_URL_5:-}"
+VIDEO_URL_6="${VIDEO_URL_6:-}"
 DURATION_MINUTES="${DURATION_MINUTES:-255}"
 YT_STREAM_KEY="${YT_STREAM_KEY:-}"
 TEST_MODE="${TEST_MODE:-0}"               # 1 = uji lokal, tidak kirim ke YouTube
@@ -60,21 +65,29 @@ download_file() {
 
 # ---------- Siapkan input ----------
 VIDEO_FILE="video-koplo.mp4"
-if [ -n "$VIDEO_URL_2" ]; then
-  # Dua bagian: unduh keduanya lalu gabung jadi satu file.
-  [ -n "$VIDEO_URL" ] || { echo "ERROR: VIDEO_URL_2 ada tapi VIDEO_URL kosong." >&2; exit 1; }
-  download_file "$VIDEO_URL" "video-koplo-1.mp4"
-  download_file "$VIDEO_URL_2" "video-koplo-2.mp4"
-  printf "file 'video-koplo-1.mp4'\nfile 'video-koplo-2.mp4'\n" > concat-koplo.txt
+# Kumpulkan semua URL bagian yang diisi (VIDEO_URL .. VIDEO_URL_6).
+URLS=()
+for v in "$VIDEO_URL" "$VIDEO_URL_2" "$VIDEO_URL_3" "$VIDEO_URL_4" "$VIDEO_URL_5" "$VIDEO_URL_6"; do
+  [ -n "$v" ] && URLS+=("$v")
+done
+if [ "${#URLS[@]}" -ge 2 ]; then
+  # Beberapa bagian: unduh semuanya lalu gabung jadi satu file.
+  : > concat-koplo.txt
+  i=1
+  for u in "${URLS[@]}"; do
+    download_file "$u" "video-koplo-$i.mp4"
+    printf "file 'video-koplo-%s.mp4'\n" "$i" >> concat-koplo.txt
+    i=$((i+1))
+  done
   ffmpeg -hide_banner -v error -f concat -safe 0 -i concat-koplo.txt -c copy "$VIDEO_FILE" -y \
-    || { echo "ERROR: gabung 2 bagian gagal." >&2; exit 1; }
+    || { echo "ERROR: gabung ${#URLS[@]} bagian gagal." >&2; exit 1; }
   JOINED_DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$VIDEO_FILE")"
   echo "Durasi gabungan: $JOINED_DUR detik (harus ±4183)"
   # Penjaga: gabungan harus utuh (±70 menit); bila pendek, salah satu bagian rusak/tak lengkap.
   python3 -c "import sys; d=float('$JOINED_DUR'); sys.exit(0 if d >= 4000 else 1)" \
     || { echo "ERROR: durasi gabungan $JOINED_DUR terlalu pendek — gabung gagal." >&2; exit 1; }
-elif [ -n "$VIDEO_URL" ]; then
-  download_file "$VIDEO_URL" "$VIDEO_FILE"
+elif [ "${#URLS[@]}" -eq 1 ]; then
+  download_file "${URLS[0]}" "$VIDEO_FILE"
 elif [ -f "video-koplo.mp4" ]; then
   echo "Pakai video-koplo.mp4 dari repo"
 else
