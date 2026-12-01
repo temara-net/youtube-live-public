@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # stream-koplo.sh — Streaming video dangdut koplo ke YouTube Live via FFmpeg + RTMPS
 # Dipakai oleh .github/workflows/live-koplo-scheduled.yml (live harian 05:30 WIB).
-# Video diputar 2x (LOOP 2x): -stream_loop 1 = file diputar 2 kali total,
-# durasi ±221 menit (video ±111 menit x 2), lalu ffmpeg berhenti sendiri.
-# Timeout 240 menit sebagai pengaman bila putaran ke-2 molor.
+# Video diputar 5x (LOOP 5x): -stream_loop 4 = file diputar 5 kali total,
+# durasi ±349 menit (video ±70 menit x 5), dibatasi timeout 320 menit jadi live
+# berakhir sekitar jam 10:50 WIB.
 # Video bisa datang dalam 2 bagian (VIDEO_URL + VIDEO_URL_2): kedua bagian
 # diunduh lalu digabung jadi satu file sebelum streaming (19 Nov 2026 —
 # upload 1,4 GB utuh berulang gagal, dipecah ~700 MB per bagian).
@@ -46,7 +46,7 @@ case "$QUALITY" in
   480p)  WIDTH=854;  HEIGHT=480;  VBITRATE="1200k"; MAXRATE="1200k"; BUFSIZE="2400k" ;;
   720p|*) WIDTH=1280; HEIGHT=720; VBITRATE="2500k"; MAXRATE="2500k"; BUFSIZE="5000k" ;;
 esac
-echo "Quality=${WIDTH}x${HEIGHT} VideoBitrate=$VBITRATE Durasi=${DURATION_MINUTES} menit (loop 2x)"
+echo "Quality=${WIDTH}x${HEIGHT} VideoBitrate=$VBITRATE Durasi=${DURATION_MINUTES} menit (loop 5x)"
 
 command -v ffmpeg >/dev/null || { echo "ERROR: ffmpeg tidak ditemukan" >&2; exit 1; }
 command -v ffprobe >/dev/null || { echo "ERROR: ffprobe tidak ditemukan" >&2; exit 1; }
@@ -69,9 +69,9 @@ if [ -n "$VIDEO_URL_2" ]; then
   ffmpeg -hide_banner -v error -f concat -safe 0 -i concat-koplo.txt -c copy "$VIDEO_FILE" -y \
     || { echo "ERROR: gabung 2 bagian gagal." >&2; exit 1; }
   JOINED_DUR="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$VIDEO_FILE")"
-  echo "Durasi gabungan: $JOINED_DUR detik (harus ±6622)"
-  # Penjaga: gabungan harus utuh (±111 menit); bila pendek, salah satu bagian rusak/tak lengkap.
-  python3 -c "import sys; d=float('$JOINED_DUR'); sys.exit(0 if d >= 6500 else 1)" \
+  echo "Durasi gabungan: $JOINED_DUR detik (harus ±4183)"
+  # Penjaga: gabungan harus utuh (±70 menit); bila pendek, salah satu bagian rusak/tak lengkap.
+  python3 -c "import sys; d=float('$JOINED_DUR'); sys.exit(0 if d >= 4000 else 1)" \
     || { echo "ERROR: durasi gabungan $JOINED_DUR terlalu pendek — gabung gagal." >&2; exit 1; }
 elif [ -n "$VIDEO_URL" ]; then
   download_file "$VIDEO_URL" "$VIDEO_FILE"
@@ -95,14 +95,14 @@ SCALE_FILTER="scale=${WIDTH}:${HEIGHT}:force_original_aspect_ratio=decrease,pad=
 # -g 60 = keyframe tiap 2 detik pada 30fps (rekomendasi YouTube: 2 detik, max 4 detik)
 # -preset veryfast = ringan untuk runner GitHub (2 vCPU)
 # -f flv = container yang diminta YouTube untuk RTMP/RTMPS
-# -stream_loop 1 = file diputar 2 kali total (LOOP 2x), lalu ffmpeg berhenti sendiri.
+# -stream_loop 4 = file diputar 5 kali total (LOOP 5x), lalu ffmpeg berhenti sendiri atau kena timeout.
 echo "--- Mulai FFmpeg ---"
 echo "Waktu mulai: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 
 if [ "$TEST_MODE" = "1" ]; then
   set +e
   timeout "$TEST_SECONDS" ffmpeg -hide_banner \
-    -re -stream_loop 1 -i "$VIDEO_FILE" \
+    -re -stream_loop 4 -i "$VIDEO_FILE" \
     -vf "$SCALE_FILTER" \
     -c:v libx264 -preset veryfast -b:v "$VBITRATE" -maxrate "$MAXRATE" -bufsize "$BUFSIZE" \
     -pix_fmt yuv420p -g 60 -r 30 \
@@ -122,7 +122,7 @@ if [ "$TEST_MODE" = "1" ]; then
   fi
 else
   DURATION_SECONDS=$((DURATION_MINUTES * 60))
-  echo "Streaming selama max $DURATION_MINUTES menit (video loop 2x = ±221 menit), lalu berhenti otomatis."
+  echo "Streaming selama max $DURATION_MINUTES menit (video loop 5x = ±349 menit, dibatasi timeout), lalu berhenti otomatis."
   echo "Untuk berhenti manual: GitHub Actions > run ini > Cancel run."
   set +e
   timeout "$DURATION_SECONDS" ffmpeg -hide_banner -loglevel info \
