@@ -31,9 +31,10 @@ name: YouTube Live Terjadwal (Otomatis)
 # JANGAN aktifkan live.yml dan live-scheduled.yml di jam yang sama — nanti dobel stream.
 
 on:
-  schedule:
-    # Tiap hari 21:50 WIB (14:50 UTC), target live jam 22:00 WIB
-    - cron: "50 14 * * *"
+  # Cron GitHub DINONAKTIFKAN 6 Des 2026: cron ini fire telat ~7 jam
+  # (05:00-05:11 WIB) dan menahan stream key, sehingga live koplo
+  # 05:30 WIB gagal tayang (terbukti 5 Des + 6 Des 2026).
+  # Workflow ini HANYA via workflow_dispatch (dipicu job 21:50 WIB).
   workflow_dispatch:
 
 env:
